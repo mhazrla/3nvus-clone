@@ -29,16 +29,27 @@ cd master-hadith-reel
 pip install -r requirements.txt
 ```
 
-Set environment variable `GEMINI_API_KEY` (lihat `.env.example`):
+Set environment variable `GEMINI_API_KEY` atau buat file `.env` dari `.env.example` (mendukung **auto-fallback multi-key** jika kuota key #1 habis):
 
-**Bash / Muse / Linux / macOS:**
+**Cara A — File `.env` (disarankan, otomatis dibaca `generate_vo.py`):**
+```env
+# Bisa pakai daftar dipisah koma:
+GEMINI_API_KEYS=key_pertama,key_kedua,key_ketiga
+
+# Atau bernomor:
+# GEMINI_API_KEY=key_pertama
+# GEMINI_API_KEY_2=key_kedua
+# GEMINI_API_KEY_3=key_ketiga
+```
+
+**Cara B — Export di Terminal (Bash / Muse / Linux / macOS):**
 ```bash
-export GEMINI_API_KEY="your_gemini_api_key_here"
+export GEMINI_API_KEYS="key_pertama,key_kedua,key_ketiga"
 ```
 
 **Windows PowerShell:**
 ```powershell
-$env:GEMINI_API_KEY="your_gemini_api_key_here"
+$env:GEMINI_API_KEYS="key_pertama,key_kedua,key_ketiga"
 ```
 
 ---
@@ -95,6 +106,8 @@ $env:GEMINI_API_KEY="your_gemini_api_key_here"
    ```bash
    python scripts/generate_vo.py
    ```
+   - Jika kuota key #1 habis (`429` / `RESOURCE_EXHAUSTED` / `quota`), script otomatis pindah ke key #2, #3, dst. tanpa mengulang segmen yang sudah tersimpan di `vo_raw/`.
+   - Gunakan `python scripts/generate_vo.py --force` jika ingin memaksa generate ulang seluruh segmen VO.
 4. **Build `index.html`, `meta.json`, dan `hyperframes.json`:**
    ```bash
    python scripts/build_episode.py

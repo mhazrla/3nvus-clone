@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Generate Gemini TTS (Charon) voiceover, non-musical SFX, and cues.json from episode.json."""
 
+import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import wave
@@ -127,6 +129,123 @@ def synth_gemini_tts(client: genai.Client, text: str, style: str, voice: str, ou
         wf.writeframes(pcm_bytes)
 
 
+_PLACEHOLDER_PREFIXES = ("your_", "masukkan_", "replace_", "changeme")
+
+
+def load_dotenv(dotenv_path: Path) -> None:
+    """Load KEY=VALUE pairs from .env without overwriting existing environment variables."""
+    if not dotenv_path.exists():
+        return
+    for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and ((val[0] == val[-1] == '"') or (val[0] == val[-1] == "'")):
+            val = val[1:-1].strip()
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+def _is_usable_key(val: str) -> bool:
+    v = val.strip()
+    if not v:
+        return False
+    low = v.lower()
+    return not any(low.startswith(p) for p in _PLACEHOLDER_PREFIXES)
+
+
+def load_api_keys() -> list[str]:
+    """Collect deduplicated Gemini API keys in priority order:
+    1. GEMINI_API_KEYS (comma-separated)
+    2. GEMINI_API_KEY
+    3. GEMINI_API_KEY_1, GEMINI_API_KEY_2, GEMINI_API_KEY_3, ...
+    """
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def add(k: str) -> None:
+        k = k.strip()
+        if _is_usable_key(k) and k not in seen:
+            seen.add(k)
+            ordered.append(k)
+
+    multi = os.environ.get("GEMINI_API_KEYS", "")
+    if multi:
+        for item in multi.split(","):
+            add(item)
+
+    add(os.environ.get("GEMINI_API_KEY", ""))
+
+    numbered: list[tuple[int, str]] = []
+    for env_k, env_v in os.environ.items():
+        m = re.match(r"^GEMINI_API_KEY_(\d+)$", env_k)
+        if m:
+            numbered.append((int(m.group(1)), env_v))
+    for _, env_v in sorted(numbered, key=lambda pair: pair[0]):
+        add(env_v)
+
+    return ordered
+
+
+class GeminiKeyPool:
+    """Manages automatic fallback across multiple Gemini API keys."""
+
+    FALLBACK_MARKERS = (
+        "429",
+        "resource_exhausted",
+        "quota",
+        "rate limit",
+        "ratelimit",
+        "exhausted",
+        "api_key_invalid",
+        "permission_denied",
+        "403",
+        "unauthorized",
+        "401",
+    )
+
+    def __init__(self, keys: list[str]) -> None:
+        self.keys = keys
+        self.idx = 0
+        self._client: genai.Client | None = None
+
+    def _get_client(self) -> genai.Client:
+        if self._client is None:
+            self._client = genai.Client(api_key=self.keys[self.idx])
+        return self._client
+
+    def synth(self, text: str, style: str, voice: str, out_raw: Path) -> None:
+        total = len(self.keys)
+        last_err: Exception | None = None
+        while self.idx < total:
+            try:
+                client = self._get_client()
+                synth_gemini_tts(client, text, style, voice, out_raw)
+                return
+            except Exception as exc:
+                last_err = exc
+                short_err = str(exc).splitlines()[0][:140]
+                err_low = str(exc).lower()
+                is_api_or_quota = any(m in err_low for m in self.FALLBACK_MARKERS) or "genai" in type(exc).__module__.lower()
+                if not is_api_or_quota:
+                    raise
+                if self.idx + 1 < total:
+                    print(
+                        f"[KEY] Key #{self.idx + 1}/{total} gagal ({short_err}), "
+                        f"pindah ke Key #{self.idx + 2}..."
+                    )
+                    self.idx += 1
+                    self._client = None
+                else:
+                    break
+        raise RuntimeError(
+            f"Semua {total} Gemini API key gagal/habis kuota. Error terakhir: {last_err}"
+        )
+
+
 # --- Non-musical organic SFX generators (no tonal chimes/synths) ---
 def _bandlimited_noise(n: int, rng: np.random.Generator, low_pass_alpha: float = 0.22) -> np.ndarray:
     x = rng.standard_normal(n).astype(np.float32)
@@ -202,14 +321,28 @@ def pick_sfx(transition: str, bg: str, shake: bool) -> np.ndarray:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate Gemini TTS VO + SFX + cues.json")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Regenerate semua segmen VO walaupun *_raw.wav sudah ada.",
+    )
+    args = parser.parse_args()
+
     if not EPISODE_PATH.exists():
         print(f"ERROR: {EPISODE_PATH} not found.", file=sys.stderr)
         return 1
 
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        print("ERROR: GEMINI_API_KEY is not set in environment.", file=sys.stderr)
+    load_dotenv(ROOT / ".env")
+    keys = load_api_keys()
+    if not keys:
+        print(
+            "ERROR: Tidak ada GEMINI_API_KEY yang valid di environment atau .env.",
+            file=sys.stderr,
+        )
         return 1
+
+    print(f"[KEY] Loaded {len(keys)} Gemini API key(s) (auto-fallback aktif).")
 
     episode = json.loads(EPISODE_PATH.read_text(encoding="utf-8"))
     voice = episode.get("voice", "Charon")
@@ -221,7 +354,7 @@ def main() -> int:
     ASSETS.mkdir(parents=True, exist_ok=True)
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
-    client = genai.Client(api_key=api_key)
+    pool = GeminiKeyPool(keys)
 
     vo_chunks: list[np.ndarray] = []
     cues: list[dict] = []
@@ -233,8 +366,11 @@ def main() -> int:
         raw_wav = RAW_DIR / f"{seg_id}_raw.wav"
         clean_wav = RAW_DIR / f"{seg_id}_clean.wav"
 
-        print(f"[TTS] Synthesizing {seg_id} ({voice})...")
-        synth_gemini_tts(client, seg["vo_text"], seg.get("style", "story"), voice, raw_wav)
+        if raw_wav.exists() and raw_wav.stat().st_size > 44 and not args.force:
+            print(f"[CACHE] Reusing {seg_id}_raw.wav")
+        else:
+            print(f"[TTS] Synthesizing {seg_id} ({voice}, Key #{pool.idx + 1}/{len(keys)})...")
+            pool.synth(seg["vo_text"], seg.get("style", "story"), voice, raw_wav)
         run_ffmpeg([
             "-i", str(raw_wav),
             "-af", f"{SILENCE_TRIM},{STUDIO_FILTER}",
