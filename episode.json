@@ -1,0 +1,138 @@
+{
+  "project_name": "master-hadith-reel",
+  "title": "Contoh Template Hadits Pendek",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "voice": "Charon",
+  "endcard_duration": 3.5,
+  "endcard": {
+    "brand": "AT-TADZKIRAH TV",
+    "handle": "@attadzkirahtv",
+    "theme_label": "TEMA KAJIAN",
+    "theme_ar": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ",
+    "quote_ar": "وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+    "quote_tr": "Sesungguhnya setiap amal tergantung pada niatnya.",
+    "source": "HR. Bukhari & Muslim"
+  },
+  "segments": [
+    {
+      "id": "seg_01_intro",
+      "style": "story",
+      "vo_text": "عَنْ عُمَرَ بْنِ الْخَطَّابِ رَضِيَ اللهُ عَنْهُ قَالَ",
+      "gap_after": 0.15,
+      "beats": [
+        {
+          "id": "b01",
+          "ar_words": [
+            { "t": "عَنْ", "cls": "w-cream" },
+            { "t": "عُمَرَ", "cls": "w-gold" },
+            { "t": "رَضِيَ اللهُ عَنْهُ", "cls": "w-cream" }
+          ],
+          "tr": "Dari Umar bin Khaththab radhiyallahu 'anhu",
+          "actor_img": null,
+          "bg": "story",
+          "layout": "center",
+          "transition": "zoom_through",
+          "keyword_zoom": false
+        }
+      ]
+    },
+    {
+      "id": "seg_02_prophet",
+      "style": "hadith",
+      "vo_text": "سَمِعْتُ رَسُولَ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يَقُولُ",
+      "gap_after": 0.18,
+      "beats": [
+        {
+          "id": "b02",
+          "ar_words": [
+            { "t": "سَمِعْتُ", "cls": "w-cream" },
+            { "t": "رَسُولَ اللهِ ﷺ", "cls": "w-gold" }
+          ],
+          "tr": "Aku mendengar Rasulullah ﷺ bersabda:",
+          "actor_img": null,
+          "medallion": true,
+          "bg": "enlighten",
+          "layout": "below-seal",
+          "transition": "zoom_out",
+          "keyword_zoom": true
+        }
+      ]
+    },
+    {
+      "id": "seg_03_core",
+      "style": "hadith",
+      "vo_text": "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى",
+      "gap_after": 0.22,
+      "beats": [
+        {
+          "id": "b03",
+          "ar_words": [
+            { "t": "إِنَّمَا", "cls": "w-cream" },
+            { "t": "الأَعْمَالُ", "cls": "w-gold" },
+            { "t": "بِالنِّيَّاتِ", "cls": "w-gold" }
+          ],
+          "tr": "Sesungguhnya setiap amal tergantung pada niatnya,",
+          "actor_img": null,
+          "bg": "dark",
+          "layout": "top",
+          "transition": "whip_left",
+          "shake": true,
+          "keyword_zoom": true
+        },
+        {
+          "id": "b04",
+          "ar_words": [
+            { "t": "وَإِنَّمَا", "cls": "w-cream" },
+            { "t": "لِكُلِّ امْرِئٍ", "cls": "w-cream" },
+            { "t": "مَا نَوَى", "cls": "w-coral" }
+          ],
+          "tr": "dan setiap orang hanya mendapat sesuai apa yang ia niatkan.",
+          "actor_img": null,
+          "bg": "ember",
+          "layout": "bottom",
+          "transition": "split_x",
+          "letterbox": true,
+          "keyword_zoom": "coral"
+        }
+      ]
+    },
+    {
+      "id": "seg_04_closing",
+      "style": "closing",
+      "vo_text": "فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى اللهِ وَرَسُولِهِ فَهِجْرَتُهُ إِلَى اللهِ وَرَسُولِهِ",
+      "gap_after": 0.3,
+      "beats": [
+        {
+          "id": "b05",
+          "ar_words": [
+            { "t": "فَمَنْ كَانَتْ", "cls": "w-cream" },
+            { "t": "هِجْرَتُهُ", "cls": "w-gold" },
+            { "t": "إِلَى اللهِ", "cls": "w-gold" }
+          ],
+          "tr": "Barang siapa hijrahnya karena Allah dan Rasul-Nya,",
+          "actor_img": null,
+          "bg": "enlighten",
+          "layout": "left",
+          "transition": "flip_l",
+          "keyword_zoom": false
+        },
+        {
+          "id": "b06",
+          "ar_words": [
+            { "t": "فَهِجْرَتُهُ", "cls": "w-cream" },
+            { "t": "إِلَى اللهِ", "cls": "w-gold" },
+            { "t": "وَرَسُولِهِ", "cls": "w-gold" }
+          ],
+          "tr": "maka hijrahnya benar-benar kepada Allah dan Rasul-Nya.",
+          "actor_img": null,
+          "bg": "story",
+          "layout": "center",
+          "transition": "rise",
+          "keyword_zoom": true
+        }
+      ]
+    }
+  ]
+}

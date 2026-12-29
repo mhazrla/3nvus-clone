@@ -1,0 +1,10 @@
+{
+  "project_name": "master-hadith-reel",
+  "title": "Contoh Template Hadits Pendek",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "duration": 20.3,
+  "voice": "Charon",
+  "model": "gemini-2.5-flash-preview-tts"
+}

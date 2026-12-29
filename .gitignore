@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+vo_raw/
+renders/
+snaps*/
+*.mp4
+assets/vo_clean.wav
+assets/sfx.wav
+assets/audio.wav
+cues.json
+.DS_Store
+Thumbs.db
